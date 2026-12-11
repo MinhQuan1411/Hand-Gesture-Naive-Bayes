@@ -1,0 +1,85 @@
+# Hand Gesture Classification with Gaussian Naive Bayes (+ PCA)
+
+Bài tập môn **Xử lý ảnh số / Thị giác máy tính**: phân loại hai cử chỉ tay tĩnh là **"A" (nắm tay)** và **"Five" (xoè 5 ngón)** bằng **Gaussian Naive Bayes** trên điểm ảnh xám. Chương trình thử nghiệm **15 bộ tham số** (kích thước ảnh, `var_smoothing`, có hoặc không giảm chiều bằng **PCA**), ghi kết quả ra CSV, vẽ lưới ảnh dự đoán và ma trận nhầm lẫn.
+
+---
+
+## 1. Dữ liệu
+- Bộ ảnh cử chỉ tay tĩnh gồm 6 lớp **A, B, C, Five, Point, V**, ảnh `.bmp`, đặt tên theo dạng `<Lớp>-train0001.bmp` và `<Lớp>-complex01.bmp` / `<Lớp>-uniform01.bmp`.
+  - Tập test gồm hai loại nền: **uniform** (nền đơn giản, 382 ảnh) và **complex** (nền phức tạp, 277 ảnh).
+  - Định dạng này trùng với *Static Hand Posture Database* của Sébastien Marcel (IDIAP), thuộc bộ "Hand Posture and Gesture Datasets".
+- Bài này chỉ dùng 2 lớp A và Five. Số ảnh mỗi lớp được **cân bằng bằng cách cắt về lớp ít hơn**: train 654 + 654 = **1 308 ảnh**, test 97 + 97 = **194 ảnh**.
+- **Không đưa dataset lên repo** vì nặng 231 MB / 7 033 ảnh và là dữ liệu của bên thứ ba. Hãy tải bộ dữ liệu về rồi đặt theo cấu trúc:
+  ```
+  big_hand_gesture/
+  ├── train/  A-train0001.bmp, Five-train0001.bmp, ...
+  └── test/   A-complex01.bmp, A-uniform01.bmp, Five-..., ...
+  ```
+
+## 2. Quy trình (`NativeBayes.py`)
+
+```
+B1  Lọc ảnh lớp A và Five → cân bằng số lượng (random.seed 42) → chép vào train/class_0, train/class_1, test/class_0, test/class_1
+B2  Với mỗi cấu hình (15 cấu hình):
+      đọc ảnh xám → resize IMG×IMG → chia 255 → làm phẳng (vector IMG² chiều)
+      [tuỳ chọn] PCA(n_components = 50/100), fit trên train
+      GaussianNB(var_smoothing) → dự đoán test → accuracy, precision/recall/F1 từng lớp, TP/TN/FP/FN
+B3  Lưu bảng kết quả → results/ket_qua_thi_nghiem.csv
+B4  In bảng tổng kết, chọn cấu hình có accuracy cao nhất
+B5  Huấn luyện lại với cấu hình tốt nhất → lưu lưới 24 ảnh dự đoán (ket_qua_du_doan.png)
+B6  Vẽ ma trận nhầm lẫn (ma_tran_nham_lan.png)
+```
+
+**Gaussian Naive Bayes** giả định mỗi đặc trưng (mỗi điểm ảnh hoặc mỗi thành phần PCA) **độc lập có điều kiện** theo lớp và tuân theo phân phối chuẩn. Lớp được dự đoán là lớp có `log P(lớp) + Σ log N(xᵢ | μᵢ,lớp, σ²ᵢ,lớp)` lớn nhất. Tham số `var_smoothing` cộng thêm một phần của phương sai lớn nhất vào mọi phương sai để tránh chia cho 0.
+
+## 3. Kết quả (`results/ket_qua_thi_nghiem.csv`)
+
+| Cấu hình | Accuracy | F1 (A) | F1 (Five) |
+|---|---|---|---|
+| IMG 32 / 64 / 128, var 1e-9 / 1e-6 / 1e-3, **không PCA** (9 cấu hình) | **52.06 %** (giống hệt nhau) | 0.571 | 0.456 |
+| IMG 64, PCA 50 | 47.94 % | 0.471 | 0.487 |
+| IMG 64, PCA 100 | 48.45 % | 0.462 | 0.505 |
+| IMG 128, PCA 50 | 46.39 % | 0.447 | 0.480 |
+| IMG 128, PCA 100 | 50.52 % | 0.478 | 0.529 |
+| IMG 128, var 1e-6, PCA 100 | 49.48 % | 0.462 | 0.524 |
+
+Cấu hình "tốt nhất" (IMG 32, không PCA) có ma trận nhầm lẫn như sau: A đúng 62, A→Five 35, Five→A 58, Five đúng 39.
+
+**Kết luận thẳng thắn:** độ chính xác chỉ khoảng **50 %**, tức **ngang mức đoán ngẫu nhiên** với 2 lớp cân bằng. Naive Bayes trên điểm ảnh thô **không học được** sự khác biệt giữa hai cử chỉ trên bộ dữ liệu này, nhất là khi tập test có nhiều ảnh nền phức tạp. Đây là kết quả thực nghiệm có giá trị: nó cho thấy giới hạn của mô hình đơn giản (xem mục 5).
+
+## 4. Cài đặt và chạy
+
+```bash
+pip install -r requirements.txt
+# sửa DATA_DIR, CSV_OUTPUT và 2 đường dẫn ảnh trong NativeBayes.py thành thư mục dữ liệu của bạn
+python NativeBayes.py
+```
+
+## 5. Ưu điểm
+- Có **thực nghiệm có hệ thống**: quét 15 tổ hợp tham số, lưu đầy đủ chỉ số (accuracy, precision, recall, F1 từng lớp, TP/TN/FP/FN) ra CSV để so sánh và tái lập (`random.seed(42)`).
+- **Cân bằng lớp** trước khi huấn luyện, nên accuracy không bị lệch về lớp đông hơn.
+- PCA được **fit chỉ trên tập train**, rồi biến đổi tập test, nên không rò rỉ dữ liệu.
+- Naive Bayes rất nhanh và nhẹ, là mốc so sánh (baseline) tốt. Có trực quan hoá ảnh dự đoán và ma trận nhầm lẫn.
+
+## 6. Nhược điểm / hạn chế
+1. **Độ chính xác ≈ 50 %**, mô hình gần như không phân biệt được hai cử chỉ.
+2. **Đặc trưng là điểm ảnh thô**: nhạy với vị trí tay, tỷ lệ, ánh sáng và nền. Giả định "các điểm ảnh độc lập" của Naive Bayes sai hoàn toàn với ảnh, vì các điểm lân cận tương quan rất mạnh.
+3. 9 cấu hình không dùng PCA cho **kết quả giống hệt nhau đến từng ảnh**, bất kể kích thước ảnh và `var_smoothing`. Đây là dấu hiệu mô hình bị chi phối bởi một yếu tố thô như độ sáng/nền chung, chứ không phải hình dạng bàn tay. Chương trình chưa phân tích nguyên nhân.
+4. **Lệch miền dữ liệu (domain shift)**: tập test có 42 % ảnh nền phức tạp (`complex`), khác với điều kiện ảnh train.
+5. **Chọn cấu hình tốt nhất dựa trên tập test** (không có tập validation), nên con số "tốt nhất" bị lạc quan.
+6. **Hình `ket_qua_du_doan.png` gây hiểu lầm**: chương trình nạp toàn bộ ảnh lớp 0 trước, nên 24 ảnh đầu đều là lớp A. Hình không hề có mẫu nào của lớp Five.
+7. Trên hình ma trận nhầm lẫn, ô có giá trị 35 được tô chữ trắng trên nền nhạt nên khó đọc (ngưỡng đổi màu chữ là `max/2`).
+8. Đường dẫn tuyệt đối `C:\code.python\...`. Bước 1 **chép thêm một bản ảnh** vào `class_0/` và `class_1/`, làm tốn dung lượng. Dữ liệu bị nạp lại từ đĩa ở mỗi cấu hình, nên chạy chậm.
+
+## 7. Hướng khắc phục & tối ưu
+- **Đặc trưng tốt hơn**:
+  - **HOG** (Histogram of Oriented Gradients), Dense SIFT + Bag of Visual Words, LBP, hoặc mô men Hu trên mặt nạ bàn tay;
+  - kết hợp **tách nền / phân đoạn da** (YCrCb, Otsu), cắt theo hộp bao quanh bàn tay trước khi resize;
+  - đặc trưng hình học từ **MediaPipe Hands** (21 điểm mốc) cho độ chính xác rất cao và không phụ thuộc nền.
+- **Mô hình mạnh hơn**: SVM (RBF) hoặc KNN trên HOG; CNN nhỏ hoặc transfer learning (MobileNetV2) với tăng cường dữ liệu (xoay, lật, đổi độ sáng).
+- Chia **train/validation/test**, chọn tham số bằng `GridSearchCV` + `StratifiedKFold`. Báo cáo riêng kết quả trên test nền `uniform` và `complex`.
+- Sửa phần hiển thị: xáo trộn hoặc lấy mẫu đều cả 2 lớp, tô màu đúng/sai, sửa ngưỡng màu chữ trên ma trận nhầm lẫn.
+- Dùng đường dẫn tương đối hoặc `argparse`. Đọc ảnh và resize một lần rồi cache (`np.save`). Không chép trùng ảnh mà dùng danh sách đường dẫn.
+
+---
+*Bài tập Xử lý ảnh số – Thị giác máy tính · Python, OpenCV, scikit-learn (GaussianNB, PCA), matplotlib.*
