@@ -4,6 +4,15 @@ Bài tập môn **Xử lý ảnh số / Thị giác máy tính**: phân loại h
 
 ---
 
+## 👥 Sinh viên thực hiện
+
+| STT | Họ và tên |
+|:-:|---|
+| 1 | Lại Đỗ Minh Quân |
+| 2 | Nguyễn Vũ Thanh |
+| 3 | Hồ Ấn Triệu |
+| 4 | Nguyễn Thị Thủy Tiên |
+
 ## 1. Dữ liệu
 - Bộ ảnh cử chỉ tay tĩnh gồm 6 lớp **A, B, C, Five, Point, V**, ảnh `.bmp`, đặt tên theo dạng `<Lớp>-train0001.bmp` và `<Lớp>-complex01.bmp` / `<Lớp>-uniform01.bmp`.
   - Tập test gồm hai loại nền: **uniform** (nền đơn giản, 382 ảnh) và **complex** (nền phức tạp, 277 ảnh).
@@ -80,6 +89,21 @@ python NativeBayes.py
 - Chia **train/validation/test**, chọn tham số bằng `GridSearchCV` + `StratifiedKFold`. Báo cáo riêng kết quả trên test nền `uniform` và `complex`.
 - Sửa phần hiển thị: xáo trộn hoặc lấy mẫu đều cả 2 lớp, tô màu đúng/sai, sửa ngưỡng màu chữ trên ma trận nhầm lẫn.
 - Dùng đường dẫn tương đối hoặc `argparse`. Đọc ảnh và resize một lần rồi cache (`np.save`). Không chép trùng ảnh mà dùng danh sách đường dẫn.
+
+## 🔐 Lỗ hổng còn tồn tại & hướng khắc phục (dành cho người tải về sử dụng)
+
+> Đánh giá tĩnh mã nguồn ngày 13/12/2026. Dự án phục vụ **học tập**, chưa được kiểm thử bảo mật để dùng trong môi trường thật. Nếu tải về sử dụng, hãy đọc bảng dưới và khắc phục các mục 🔴 trước khi triển khai.
+
+| # | Lỗ hổng | Vị trí | Mức | Rủi ro | Cách khắc phục |
+|:-:|---|---|:-:|---|---|
+| 1 | Đường dẫn tuyệt đối viết cứng (`C:\…`) | `NativeBayes.py` (`DATA_DIR`, `CSV_OUTPUT`, `img_output`, `cm_output`) | 🟡 Thấp | Chạy trên máy khác sẽ lỗi, hoặc ghi/ghi đè file vào thư mục ngoài ý muốn nếu thư mục đó tồn tại | Đổi sang đường dẫn tương đối theo thư mục dự án (`pathlib.Path(__file__).parent`) hoặc tham số dòng lệnh |
+| 2 | Nạp toàn bộ ảnh của bộ dữ liệu vào RAM | `NativeBayes.py` | 🟡 Thấp | Bộ dữ liệu lớn có thể làm tràn RAM, máy treo (code đã bỏ qua ảnh đọc lỗi) | Giới hạn số ảnh mỗi lớp hoặc trích đặc trưng theo lô |
+| 3 | Thư viện không ghim phiên bản | `requirements.txt` | 🟡 Thấp | Cài vào thời điểm khác có thể kéo bản mới không tương thích hoặc bản đã bị lỗi bảo mật | Tạo môi trường ảo (`python -m venv .venv`), cài rồi `pip freeze > requirements.lock`; kiểm tra bằng `pip-audit` |
+
+### ✅ Checklist trước khi chạy
+
+- [ ] Sửa `DATA_DIR` trỏ tới bộ dữ liệu của bạn.
+- [ ] Dùng môi trường ảo và ghim phiên bản thư viện.
 
 ---
 *Bài tập Xử lý ảnh số – Thị giác máy tính · Python, OpenCV, scikit-learn (GaussianNB, PCA), matplotlib.*
