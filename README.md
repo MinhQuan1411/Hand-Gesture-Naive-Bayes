@@ -6,12 +6,12 @@ Bài tập môn **Xử lý ảnh số / Thị giác máy tính**: phân loại h
 
 ## 👥 Sinh viên thực hiện
 
-| STT | Họ và tên |
-|:-:|---|
-| 1 | Lại Đỗ Minh Quân |
-| 2 | Nguyễn Vũ Thanh |
-| 3 | Hồ Ấn Triệu |
-| 4 | Nguyễn Thị Thủy Tiên |
+| STT | Họ và tên | GitHub |
+|:-:|---|---|
+| 1 | Lại Đỗ Minh Quân | [@MinhQuan1411](https://github.com/MinhQuan1411) |
+| 2 | Nguyễn Vũ Thanh | [@JustStarbon112](https://github.com/JustStarbon112) |
+| 3 | Hồ Ấn Triệu | [@HoAnTrieu](https://github.com/HoAnTrieu) |
+| 4 | Nguyễn Thị Thủy Tiên | [@ohgum998-max](https://github.com/ohgum998-max) |
 
 ## 1. Dữ liệu
 - Bộ ảnh cử chỉ tay tĩnh gồm 6 lớp **A, B, C, Five, Point, V**, ảnh `.bmp`, đặt tên theo dạng `<Lớp>-train0001.bmp` và `<Lớp>-complex01.bmp` / `<Lớp>-uniform01.bmp`.
@@ -27,17 +27,33 @@ Bài tập môn **Xử lý ảnh số / Thị giác máy tính**: phân loại h
 
 ## 2. Quy trình (`NativeBayes.py`)
 
+```mermaid
+flowchart TB
+    S1["① Lọc ảnh lớp A và Five<br/>cân bằng số lượng · random.seed 42<br/>→ train / test · class_0 / class_1"]
+    subgraph S2["② Thí nghiệm 15 cấu hình"]
+        direction LR
+        R["Ảnh xám → resize IMG×IMG<br/>/255 → vector IMG² chiều"] --> P["PCA 50 / 100<br/>tuỳ chọn · fit trên train"] --> NB["🧠 GaussianNB<br/>var_smoothing"] --> MET["Accuracy · P / R / F1<br/>TP · TN · FP · FN"]
+    end
+    S3["③ Lưu results/ket_qua_thi_nghiem.csv"]
+    S4["④ Chọn cấu hình accuracy cao nhất"]
+    S5["⑤ Huấn luyện lại<br/>lưới 24 ảnh dự đoán · ket_qua_du_doan.png"]
+    S6["⑥ Ma trận nhầm lẫn<br/>ma_tran_nham_lan.png"]
+    S1 --> S2 --> S3 --> S4 --> S5 --> S6
+
+    classDef input fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px,color:#0D47A1
+    classDef ctrl fill:#E8F5E9,stroke:#43A047,stroke-width:2px,color:#1B5E20
+    classDef comm fill:#FFF8E1,stroke:#F9A825,stroke-width:2px,color:#E65100
+    classDef proc fill:#EDE7F6,stroke:#5E35B1,stroke-width:2px,color:#311B92
+    classDef store fill:#E0F7FA,stroke:#00ACC1,stroke-width:2px,color:#006064
+    classDef out fill:#FFEBEE,stroke:#E53935,stroke-width:2px,color:#B71C1C
+    class S1 input
+    class R,P,NB,MET,S4 proc
+    class S3 store
+    class S5,S6 out
+    style S2 fill:#F8FAFC,stroke:#94A3B8,stroke-width:1px,stroke-dasharray:5 3,color:#334155
 ```
-B1  Lọc ảnh lớp A và Five → cân bằng số lượng (random.seed 42) → chép vào train/class_0, train/class_1, test/class_0, test/class_1
-B2  Với mỗi cấu hình (15 cấu hình):
-      đọc ảnh xám → resize IMG×IMG → chia 255 → làm phẳng (vector IMG² chiều)
-      [tuỳ chọn] PCA(n_components = 50/100), fit trên train
-      GaussianNB(var_smoothing) → dự đoán test → accuracy, precision/recall/F1 từng lớp, TP/TN/FP/FN
-B3  Lưu bảng kết quả → results/ket_qua_thi_nghiem.csv
-B4  In bảng tổng kết, chọn cấu hình có accuracy cao nhất
-B5  Huấn luyện lại với cấu hình tốt nhất → lưu lưới 24 ảnh dự đoán (ket_qua_du_doan.png)
-B6  Vẽ ma trận nhầm lẫn (ma_tran_nham_lan.png)
-```
+
+<sub>🟦 Đầu vào / cảm biến · 🟩 Vi điều khiển / bộ điều khiển · 🟨 Truyền thông · 🟪 Xử lý / AI · 🩵 Lưu trữ / Cloud · 🟥 Đầu ra / cơ cấu chấp hành</sub>
 
 **Gaussian Naive Bayes** giả định mỗi đặc trưng (mỗi điểm ảnh hoặc mỗi thành phần PCA) **độc lập có điều kiện** theo lớp và tuân theo phân phối chuẩn. Lớp được dự đoán là lớp có `log P(lớp) + Σ log N(xᵢ | μᵢ,lớp, σ²ᵢ,lớp)` lớn nhất. Tham số `var_smoothing` cộng thêm một phần của phương sai lớn nhất vào mọi phương sai để tránh chia cho 0.
 
