@@ -13,17 +13,90 @@ Bài tập môn **Xử lý ảnh số / Thị giác máy tính**: phân loại h
 | 3 | Hồ Ấn Triệu | [@HoAnTrieu](https://github.com/HoAnTrieu) |
 | 4 | Nguyễn Thị Thủy Tiên | [@ohgum998-max](https://github.com/ohgum998-max) |
 
-## 1. Dữ liệu
-- Bộ ảnh cử chỉ tay tĩnh gồm 6 lớp **A, B, C, Five, Point, V**, ảnh `.bmp`, đặt tên theo dạng `<Lớp>-train0001.bmp` và `<Lớp>-complex01.bmp` / `<Lớp>-uniform01.bmp`.
-  - Tập test gồm hai loại nền: **uniform** (nền đơn giản, 382 ảnh) và **complex** (nền phức tạp, 277 ảnh).
-  - Định dạng này trùng với *Static Hand Posture Database* của Sébastien Marcel (IDIAP), thuộc bộ "Hand Posture and Gesture Datasets".
-- Bài này chỉ dùng 2 lớp A và Five. Số ảnh mỗi lớp được **cân bằng bằng cách cắt về lớp ít hơn**: train 654 + 654 = **1 308 ảnh**, test 97 + 97 = **194 ảnh**.
-- **Không đưa dataset lên repo** vì nặng 231 MB / 7 033 ảnh và là dữ liệu của bên thứ ba. Hãy tải bộ dữ liệu về rồi đặt theo cấu trúc:
-  ```
-  big_hand_gesture/
-  ├── train/  A-train0001.bmp, Five-train0001.bmp, ...
-  └── test/   A-complex01.bmp, A-uniform01.bmp, Five-..., ...
-  ```
+## 1. 📊 Dữ liệu & tiền xử lý
+
+### 1.1 Bộ dữ liệu
+
+| Mục | Giá trị |
+|---|---|
+| Nguồn | Bộ ảnh cử chỉ tay tĩnh 6 lớp **A, B, C, Five, Point, V**, định dạng trùng với *Static Hand Posture Database* của Sébastien Marcel (IDIAP) |
+| Tổng | 7.033 ảnh `.bmp`, khoảng 231 MB |
+| Tên file / nhãn | `<Lớp>-train0001.bmp`, `<Lớp>-uniform01.bmp`, `<Lớp>-complex01.bmp`. **Nhãn lấy từ tiền tố trước dấu `-`** |
+| Tập test | 2 loại nền: **uniform** (đơn giản, 382 ảnh) và **complex** (phức tạp, 277 ảnh) |
+| Dùng trong bài | Chỉ 2 lớp **A** (nắm tay) và **Five** (xoè 5 ngón) |
+| Sau cân bằng | Train **654 + 654 = 1.308** ảnh · Test **97 + 97 = 194** ảnh (theo `results/ket_qua_thi_nghiem.csv`) |
+| Có trong repo? | **Không** (dữ liệu bên thứ ba). Tải về rồi đặt theo cấu trúc bên dưới |
+
+```
+big_hand_gesture/
+├── train/  A-train0001.bmp, Five-train0001.bmp, ...
+└── test/   A-complex01.bmp, A-uniform01.bmp, Five-..., ...
+```
+
+### 1.2 Các bước tiền xử lý
+
+```mermaid
+flowchart LR
+    subgraph RAW["📥 Ảnh gốc"]
+        I["🖐️ Ảnh .bmp cử chỉ tay<br/>6 lớp · nhãn = tiền tố tên file"]
+    end
+    subgraph SEL["① Chọn & cân bằng · distribute_images_to_classes"]
+        F["🔎 Lọc 2 lớp<br/>A (nắm) · Five (xoè)"] --> BAL["⚖️ Xáo trộn seed 42<br/>cắt về lớp ít hơn"] --> CP["📂 Chép vào class_0 / class_1"]
+    end
+    subgraph PRE["② Tiền xử lý · preprocess_image"]
+        G["⚫ Đọc xám"] --> RS["📐 Resize IMG×IMG<br/>32 · 64 · 128"] --> N["➗ ÷ 255"] --> FL["🔢 flatten<br/>IMG² chiều"]
+    end
+    subgraph RED["③ Giảm chiều (tuỳ chọn)"]
+        P["🧮 PCA 50 / 100<br/>fit trên train"]
+    end
+    M["🧠 GaussianNB"]
+    Y["🎯 0 = A · 1 = Five"]
+    I --> F
+    CP --> G
+    FL --> P --> M
+    FL -->|"không PCA"| M
+    M --> Y
+    classDef input fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px,color:#0D47A1
+    classDef ctrl fill:#E8F5E9,stroke:#43A047,stroke-width:2px,color:#1B5E20
+    classDef comm fill:#FFF8E1,stroke:#F9A825,stroke-width:2px,color:#E65100
+    classDef proc fill:#EDE7F6,stroke:#5E35B1,stroke-width:2px,color:#311B92
+    classDef store fill:#E0F7FA,stroke:#00ACC1,stroke-width:2px,color:#006064
+    classDef out fill:#FFEBEE,stroke:#E53935,stroke-width:2px,color:#B71C1C
+    class I input
+    class F,BAL,CP,G,RS,N,FL comm
+    class P,M proc
+    class Y out
+    style RAW fill:#F8FAFC,stroke:#94A3B8,stroke-width:1px,stroke-dasharray:5 3,color:#334155
+    style SEL fill:#F8FAFC,stroke:#94A3B8,stroke-width:1px,stroke-dasharray:5 3,color:#334155
+    style PRE fill:#F8FAFC,stroke:#94A3B8,stroke-width:1px,stroke-dasharray:5 3,color:#334155
+    style RED fill:#F8FAFC,stroke:#94A3B8,stroke-width:1px,stroke-dasharray:5 3,color:#334155
+```
+
+<sub>🟦 Dữ liệu vào · 🟨 Tiền xử lý · 🟪 Trích đặc trưng / mô hình · 🩵 Lưu trữ · 🟥 Đầu ra</sub>
+
+| # | Việc làm | Code | Lý do | Kết quả |
+|:-:|---|---|---|---|
+| 1 | Lọc ảnh theo **tiền tố tên file** (`A-…`, `Five-…`) và đuôi ảnh | `f.split("-")[0] == CLASS_0_NAME` | Bộ dữ liệu không chia thư mục theo lớp; bài chỉ cần 2 lớp | Danh sách ảnh của A và Five |
+| 2 | **Cân bằng lớp**: xáo trộn (seed 42) rồi cắt cả 2 lớp về số lượng của lớp ít hơn | `distribute_images_to_classes()` | Tránh mô hình thiên về lớp đông; accuracy 50 % đúng nghĩa "đoán ngẫu nhiên" | Train 654/654 · Test 97/97 |
+| 3 | Chép ảnh vào `class_0/` (A) và `class_1/` (Five) | `shutil.copy2` | Tạo cấu trúc thư mục theo lớp để đọc nhãn | 2 thư mục mỗi tập |
+| 4 | Đọc ảnh **xám** | `cv2.imread(path, cv2.IMREAD_GRAYSCALE)` | Hình dạng bàn tay không cần màu; giảm 3 kênh → 1 | Ma trận H×W |
+| 5 | **Resize** về hình vuông IMG×IMG | `cv2.resize(img, (IMG, IMG))` | Mọi ảnh phải có cùng số đặc trưng | IMG ∈ (32, 64, 128) |
+| 6 | **Chuẩn hoá ÷ 255** | `img / 255.0` | Đưa về [0, 1] | float trong [0, 1] |
+| 7 | **Làm phẳng** thành vector | `img.flatten()` | GaussianNB nhận vector đặc trưng 1 chiều | **IMG²** chiều: 1.024 / 4.096 / 16.384 |
+| 8 | (Tuỳ chọn) **PCA** | `PCA(n_components=50/100)`, `fit_transform` train, `transform` test | Giảm hàng nghìn điểm ảnh tương quan mạnh xuống vài chục thành phần chính, gần với giả định "độc lập" của Naive Bayes hơn | 50 hoặc 100 chiều |
+
+### 1.3 🎯 Đầu vào → đầu ra của mô hình
+
+| Thành phần | Không PCA | Có PCA |
+|---|---|---|
+| **Đầu vào** | IMG² giá trị độ sáng (1.024 – 16.384 số) | 50 hoặc 100 thành phần chính |
+| **Mô hình** | `GaussianNB(var_smoothing)`: mỗi đặc trưng là một phân phối chuẩn riêng cho từng lớp | như trên |
+| **Đầu ra** | 1 nhãn: **0 = A** (nắm tay) · **1 = Five** (xoè 5 ngón) | như trên |
+
+**Vì sao số chiều giảm như vậy:**
+- Naive Bayes cần mọi ảnh có **cùng số đặc trưng**, nên ảnh phải được đưa về cùng kích thước rồi làm phẳng.
+- Với 1.308 ảnh train mà có tới 16.384 đặc trưng (IMG 128), mỗi phân phối chuẩn được ước lượng từ rất ít mẫu so với số chiều. **PCA nén xuống 50–100 chiều** giữ phần biến thiên lớn nhất và loại bớt tương quan giữa các điểm ảnh lân cận.
+- Đầu ra chỉ có **2 lớp** vì bài toán là phân loại nhị phân "nắm tay" và "xoè tay". 4 lớp còn lại (B, C, Point, V) không được dùng.
 
 ## 2. Quy trình (`NativeBayes.py`)
 
@@ -95,6 +168,8 @@ python NativeBayes.py
 6. **Hình `ket_qua_du_doan.png` gây hiểu lầm**: chương trình nạp toàn bộ ảnh lớp 0 trước, nên 24 ảnh đầu đều là lớp A. Hình không hề có mẫu nào của lớp Five.
 7. Trên hình ma trận nhầm lẫn, ô có giá trị 35 được tô chữ trắng trên nền nhạt nên khó đọc (ngưỡng đổi màu chữ là `max/2`).
 8. Đường dẫn tuyệt đối `C:\code.python\...`. Bước 1 **chép thêm một bản ảnh** vào `class_0/` và `class_1/`, làm tốn dung lượng. Dữ liệu bị nạp lại từ đĩa ở mỗi cấu hình, nên chạy chậm.
+9. **Resize thẳng về hình vuông** (`cv2.resize(img, (IMG, IMG))`) mà không giữ tỷ lệ khung, nên bàn tay bị **kéo méo** khác nhau giữa các ảnh. Kết hợp với việc không cắt vùng bàn tay, vị trí và kích thước tay thay đổi trực tiếp giá trị từng điểm ảnh.
+10. **Chỉ chuẩn hoá ÷ 255**, không cân bằng độ sáng hay trừ nền. Ảnh nền `complex` và `uniform` có độ sáng trung bình rất khác nhau, nên đặc trưng điểm ảnh phản ánh **nền và ánh sáng** nhiều hơn hình dạng bàn tay. Điều này góp phần làm 9 cấu hình không PCA cho kết quả giống hệt nhau (mục 3).
 
 ## 7. Hướng khắc phục & tối ưu
 - **Đặc trưng tốt hơn**:
