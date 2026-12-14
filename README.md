@@ -9,7 +9,7 @@ Bài tập môn **Xử lý ảnh số / Thị giác máy tính**: phân loại h
 | STT | Họ và tên | GitHub |
 |:-:|---|---|
 | 1 | Lại Đỗ Minh Quân | [@MinhQuan1411](https://github.com/MinhQuan1411) |
-| 2 | Nguyễn Vũ Thanh | [@JustStarbon112](https://github.com/JustStarbon112) |
+| 2 | Nguyễn Vũ Thanh | [@Nguyenvuthanh151](https://github.com/Nguyenvuthanh151) |
 | 3 | Hồ Ấn Triệu | [@HoAnTrieu](https://github.com/HoAnTrieu) |
 | 4 | Nguyễn Thị Thủy Tiên | [@ohgum](https://github.com/ohgum) |
 
